@@ -1,0 +1,47 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: flashsale-postgres
+    environment:
+      POSTGRES_DB: flashsale
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin123
+      POSTGRES_INITDB_ARGS: "-E UTF8"
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d flashsale"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - flashsale-network
+
+  # Redis Cache
+  redis:
+    image: redis:7.2-alpine
+    container_name: flashsale-redis
+    command: redis-server --appendonly no --save ""
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - flashsale-network
+
+volumes:
+  postgres_data:
+    driver: local
+
+networks:
+  flashsale-network:
+    driver: bridge
