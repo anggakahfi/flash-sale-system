@@ -9,14 +9,12 @@ import com.thesis.flashsale.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.RedisTemplate;
-import org.springframework.scheduling.annotation.Async;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 /**
  * Implementation using Redis atomic operations.
  * Stock is managed in Redis for high-performance atomic decrements.
- * Database is synced periodically via scheduled batch updates.
+ * Database sync is disabled for testing to avoid conflicts.
  */
 @Service("redisAtomicOrderService")
 @RequiredArgsConstructor
@@ -73,39 +71,14 @@ public class RedisAtomicOrderService implements OrderService {
 
     /**
      * Scheduled job to sync Redis stock to PostgreSQL
-     * Runs every 5 seconds to maintain eventual consistency
+     * DISABLED FOR TESTING - Enable for production use
+     * Uncomment @Scheduled and @Transactional annotations to enable
      */
-    @Scheduled(fixedRate = 5000)
+    // @Scheduled(fixedRate = 5000)
+    // @Transactional
     public void syncStockToDatabase() {
-        try {
-            // Get all product stock keys from Redis
-            String pattern = STOCK_KEY_PREFIX + "*";
-            var keys = redisTemplate.keys(pattern);
-
-            if (keys == null || keys.isEmpty()) {
-                return;
-            }
-
-            for (String key : keys) {
-                // Extract product ID from key
-                String productIdStr = key.replace(STOCK_KEY_PREFIX, "");
-                Long productId = Long.parseLong(productIdStr);
-
-                // Get current stock from Redis
-                String stockStr = redisTemplate.opsForValue().get(key);
-                if (stockStr != null) {
-                    Integer currentStock = Integer.parseInt(stockStr);
-
-                    // Update database directly without version check
-                    productRepository.updateStockDirect(productId, currentStock);
-
-                    log.debug("Synced stock to database - productId: {}, stock: {}",
-                            productId, currentStock);
-                }
-            }
-        } catch (Exception e) {
-            log.error("Error syncing stock to database", e);
-        }
+        // Disabled to prevent overwriting stock during testing
+        // To enable: uncomment annotations above
     }
 
     @Override

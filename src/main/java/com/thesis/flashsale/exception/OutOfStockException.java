@@ -15,7 +15,7 @@ public class OutOfStockException extends RuntimeException {
      *
      * @param message Error message
      */
-    public class OutOfStockException(String message) {
+    public OutOfStockException(String message) {
         super(message);
         this.productId = null;
         this.requestedQuantity = null;
